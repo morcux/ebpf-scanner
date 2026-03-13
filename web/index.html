@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eBPF TCP Connection Tracer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 2em;
+        }
+        h1 {
+            color: #444;
+            text-align: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 2em;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+            background-color: #fff;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        thead th {
+            background-color: #007bff;
+            color: #fff;
+        }
+        tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        tbody tr:hover {
+            background-color: #e9ecef;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>eBPF TCP Connection Tracer</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>PID</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Src Port</th>
+                <th>Dst Port</th>
+                <th>Tx Bytes</th>
+            </tr>
+        </thead>
+        <tbody id="connections-table-body">
+        </tbody>
+    </table>
+
+    <script>
+        const tableBody = document.getElementById('connections-table-body');
+
+        async function fetchStats() {
+            try {
+                const response = await fetch('/stats');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const stats = await response.json();
+
+                tableBody.innerHTML = '';
+
+                if (!stats || stats.length === 0) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 6;
+                    cell.textContent = 'No active connections found...';
+                    cell.style.textAlign = 'center';
+                    row.appendChild(cell);
+                    tableBody.appendChild(row);
+                    return;
+                }
+
+                stats.forEach(conn => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${conn.pid}</td>
+                        <td>${conn.src}</td>
+                        <td>${conn.dst}</td>
+                        <td>${conn.sport}</td>
+                        <td>${conn.dport}</td>
+                        <td>${conn.tx_bytes}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error("Failed to fetch stats:", error);
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 6;
+                cell.textContent = `Error loading data: ${error.message}`;
+                cell.style.textAlign = 'center';
+                cell.style.color = 'red';
+                row.appendChild(cell);
+                tableBody.appendChild(row);
+            }
+        }
+
+        fetchStats();
+
+        setInterval(fetchStats, 2000);
+    </script>
+
+</body>
+</html>

@@ -28,5 +28,10 @@ go.work.sum
 .env
 
 # Editor/IDE
-# .idea/
-# .vscode/
+.idea/
+.vscode/
+
+internal/bpf/vmlinux.h
+
+*.o
+ebpf-scanner
